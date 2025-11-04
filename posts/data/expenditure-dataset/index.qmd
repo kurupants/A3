@@ -1,0 +1,184 @@
+---
+title: "Expenditure"
+author: "Rishi Joseph"
+date: "2025-10-30"
+categories: [analysis]
+image: ""
+---
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(visdat) # Mapping missing data
+library(naniar) # Missing data visualization and munging
+library(janitor) # Clean the data
+library(tinytable) # Printing Tables for our data
+```
+
+```{r}
+expenditure <- readr::read_csv("C:/Users/wick2/OneDrive/Documents/aravind r/A3/4-weekly_expenditure.csv")
+```
+
+```{r}
+dim(expenditure)
+```
+
+```{r}
+base::names(expenditure)
+```
+
+```{r}
+dplyr::glimpse(expenditure)
+```
+
+```{r}
+expenditure_modified <- expenditure %>%
+  janitor::clean_names(case = "snake") # clean names
+
+expenditure_modified
+```
+
+```{r}
+visdat::vis_miss(expenditure)
+visdat::vis_dat(expenditure, sort_type = TRUE, palette = "cb_safe")
+```
+
+the given dataset has missing data.
+
+```{r}
+expenditure_modified <- tidyr::drop_na(expenditure)
+```
+
+```{r}
+library(dplyr)
+
+expenditure_modified <- expenditure %>%
+  select(Name, Gender, Total_Expenditure_Last_Week) %>%  # remove empty columns
+  mutate(
+    Gender = as.factor(Gender)
+  )
+
+glimpse(expenditure_modified)
+```
+
+```{r}
+expenditure_modified %>%
+  head(40) %>%
+  tinytable::tt(caption = "Expenditure Dataset (Clean)") %>%
+  tinytable::theme_html(class = "table table-hover table-striped table-condensed") %>%
+  style_tt(fontsize = 0.9) %>%
+  stats::setNames(c("Name", "Gender", "Total Expenditure"))
+
+```
+
+Box Plot — Distribution of Expenditure by Gender.
+
+```{r}
+ggplot(expenditure_modified, aes(x = Gender, y = Total_Expenditure_Last_Week, fill = Gender)) +
+  geom_boxplot(alpha = 0.7) +
+  labs(
+    title = "Distribution of Weekly Expenditure by Gender",
+    x = "Gender",
+    y = "Total Expenditure (₹)"
+  ) +
+  theme_classic() +
+  scale_fill_manual(values = c("#FFC0CB", "#6495ED"))
+
+```
+
+this graph helps us see the variation and outliers in spending patterns.
+
+Bar Plot — Average Expenditure by Gender
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+expenditure_modified %>%
+  group_by(Gender) %>%
+  summarise(Average_Expenditure = mean(Total_Expenditure_Last_Week, na.rm = TRUE)) %>%
+  ggplot(aes(x = Gender, y = Average_Expenditure, fill = Gender)) +
+  geom_bar(stat = "identity", width = 0.6) +
+  labs(
+    title = "Average Expenditure by Gender",
+    x = "Gender",
+    y = "Average Expenditure (₹, Last Week)"
+  ) +
+  theme_minimal() +
+  scale_fill_manual(values = c("orange", "purple"))
+```
+
+this graph helps us understand that males have higher average expenditure than females.
+
+```{r}
+expenditure_modified %>%
+  group_by(Gender) %>%
+  summarise(
+    average_expenditure = mean(Total_Expenditure_Last_Week, na.rm = TRUE),
+    count = n()
+  )
+
+expenditure_modified %>%
+  group_by(Gender) %>%
+  summarise(
+    average_expenditure = mean(Total_Expenditure_Last_Week, na.rm = TRUE),
+    total_spending = sum(Total_Expenditure_Last_Week, na.rm = TRUE),
+    count = n()
+  )
+
+library(dplyr)
+library(crosstable)
+
+# Categorize expenditure
+expenditure_modified <- expenditure_modified %>%
+  mutate(Expenditure_Level = case_when(
+    Total_Expenditure_Last_Week < 2000 ~ "Low",
+    Total_Expenditure_Last_Week < 7000 ~ "Medium",
+    TRUE ~ "High"
+  ))
+
+# Crosstable analysis
+crosstable(Total_Expenditure_Last_Week + Expenditure_Level ~ Gender,
+           data = expenditure_modified) %>%
+  crosstable::as_flextable()
+
+```
+
+performing T test on the expenditure dataset
+
+```{r}
+# Load libraries
+library(dplyr)
+
+# Clean and prepare the data
+expenditure_modified <- expenditure_modified %>%
+  select(Name, Gender, Total_Expenditure_Last_Week) %>%
+  drop_na(Gender, Total_Expenditure_Last_Week) %>%
+  mutate(Gender = as.factor(Gender))
+
+# Quick summary by gender
+expenditure_modified %>%
+  group_by(Gender) %>%
+  summarise(
+    mean_expenditure = mean(Total_Expenditure_Last_Week, na.rm = TRUE),
+    sd_expenditure = sd(Total_Expenditure_Last_Week, na.rm = TRUE),
+    count = n()
+  )
+
+# Perform independent samples t-test
+t_test_result <- t.test(
+  Total_Expenditure_Last_Week ~ Gender,
+  data = expenditure,
+  var.equal = FALSE  # Welch's t-test (doesn't assume equal variances)
+)
+
+# Print results
+t_test_result
+```
+
+Interpret it as:
+
+p \< 0.05 → significant difference in mean expenditures between genders.
+
+p \> 0.05 → no significant difference.

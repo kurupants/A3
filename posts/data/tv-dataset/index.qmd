@@ -1,0 +1,217 @@
+---
+title: "Tv Dataset"
+author: "Rishi Joseph"
+date: "2025-10-30"
+categories: [analysis]
+image: ""
+---
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(visdat) # Mapping missing data
+library(naniar) # Missing data visualization and munging
+library(janitor) # Clean the data
+library(tinytable) # Printing Tables for our data
+```
+
+performing exploratory data analysis on the dataset tv series ratings.
+
+```{r}
+tv <- readr::read_csv("C:/Users/wick2/OneDrive/Documents/aravind r/A3/2-tv_series.csv")
+```
+
+```{r}
+dim(tv)
+```
+
+```{r}
+base::names(tv)
+```
+
+```{r}
+dplyr::glimpse(tv)
+```
+
+```{r}
+tv_modified <- tv %>%
+  janitor::clean_names(case = "snake") # clean names
+
+tv_modified
+```
+
+```{r}
+visdat::vis_miss(tv)
+visdat::vis_dat(tv, sort_type = TRUE, palette = "cb_safe")
+```
+
+```{r}
+tv_modified <- tidyr::drop_na(tv)
+```
+
+```{r}
+library(dplyr)
+
+tv_modified <- tv_modified %>%
+  mutate(
+    name = as.factor(Name),
+    gender = as.factor(Gender)
+  ) %>%
+  dplyr::relocate(where(is.factor), .after = Friends, `Modern Family`, `Big Bang Theory`)
+
+glimpse(tv_modified)
+```
+
+Graph #1 Bar Plot.
+
+```{r}
+library(ggplot2)
+library(ggformula)
+
+tv_modified %>%
+  tidyr::pivot_longer(cols = c(Friends, `Modern Family`, `Big Bang Theory`),
+                      names_to = "series", values_to = "rating") %>%
+  group_by(gender, series) %>%
+  summarise(avg_rating = mean(rating, na.rm = TRUE)) %>%
+  gf_col(avg_rating ~ series, fill = ~gender) %>%
+  gf_facet_grid(~ gender) %>%
+  gf_labs(
+    title = "Average Ratings by Gender and Show",
+    x = "TV Series",
+    y = "Average Rating",
+    fill = "Gender"
+  )
+
+```
+
+From this bargraph we can infer that Modern Family is the highest averagely rated show in both the genders.
+
+Graph #2 boxplot
+
+```{r}
+tv_modified %>%
+  tidyr::pivot_longer(cols = c(Friends, `Modern Family`, `Big Bang Theory`),
+                      names_to = "series", values_to = "rating") %>%
+  ggplot(aes(x = series, y = rating, fill = gender)) +
+  geom_boxplot(alpha = 0.7) +
+  labs(title = "Distribution of TV Show Ratings by Gender",
+       x = "TV Series", y = "Rating") +
+  theme_minimal() +
+  scale_fill_brewer(palette = "Pastel1")
+```
+
+Shows the spread and median of ratings for each show between males and females.
+
+Graph #3 Histograph
+
+```{r}
+tv_modified %>%
+  tidyr::pivot_longer(cols = c(Friends, `Modern Family`, `Big Bang Theory`),
+                      names_to = "series", values_to = "rating") %>%
+  ggplot(aes(x = rating, fill = series)) +
+  geom_histogram(binwidth = 0.5, color = "black", alpha = 0.8) +
+  facet_wrap(~ series, scales = "free_y") +
+  labs(title = "Rating Distribution for Each Show",
+       x = "Rating", y = "Frequency") +
+  theme_minimal()
+```
+
+this histograph shows how ratings are spread for each show.
+
+```{r}
+library(tinytable)
+
+tinytable::tt(tv_modified)
+
+```
+
+```{r}
+library(dplyr)
+library(crosstable)
+
+# 1⃣ Average rating for each show by gender
+tv_modified %>%
+  group_by(gender) %>%
+  summarise(
+    avg_friends = mean(Friends, na.rm = TRUE),
+    avg_modern_family = mean(`Modern Family`, na.rm = TRUE),
+    avg_big_bang_theory = mean(`Big Bang Theory`, na.rm = TRUE),
+    count = n()
+  )
+
+# 2⃣ Group by combinations (for example: gender and show preferences)
+tv_modified %>%
+  group_by(gender) %>%
+  summarise(
+    overall_mean_rating = mean((`Friends` + `Modern Family` + `Big Bang Theory`) / 3, na.rm = TRUE),
+    count = n()
+  )
+
+# 3⃣ Crosstable comparing ratings across gender
+crosstable(
+  `Friends` + `Modern Family` + `Big Bang Theory` ~ Gender,
+  data = tv_modified
+) %>%
+  crosstable::as_flextable()
+
+```
+
+```{r}
+library(tidyverse) # Tidy data processing
+library(ggformula) # Formula based plots
+library(mosaic) # Data inspection and Statistical Inference
+library(broom) # Tidy outputs from Statistical Analyses
+library(infer) # Statistical Inference, Permutation/Bootstrap
+library(supernova) # Beginner-Friendly ANOVA Tables
+library(ggstatsplot) # Statistical Plots
+library(ggcompare) # Improved p.value brackets on graphs
+##
+library(patchwork) # Arranging Plots
+library(ggprism) # Interesting Categorical Axes
+library(paletteer) # Color Palettes
+```
+
+```{r}
+# Load necessary library
+library(dplyr)
+
+# Assuming your dataset is named tv_series
+# Clean and prepare it
+tv_modified <- tv_modified %>%
+  mutate(gender = as.factor(gender))
+
+# 1️⃣ Check structure
+glimpse(tv_modified)
+
+# 2️⃣ ANOVA for each TV show
+
+# Friends
+anova_friends <- aov(Friends ~ gender, data = tv_modified)
+summary(anova_friends)
+
+# Modern Family
+anova_modern <- aov(`Modern Family` ~ gender, data = tv_modified)
+summary(anova_modern)
+
+# Big Bang Theory
+anova_bigbang <- aov(`Big Bang Theory` ~ gender, data = tv_modified)
+summary(anova_bigbang)
+
+# 3️⃣ Optionally, get mean ratings by gender for clarity
+tv_modified %>%
+  group_by(gender) %>%
+  summarise(
+    avg_friends = mean(Friends, na.rm = TRUE),
+    avg_modern = mean(`Modern Family`, na.rm = TRUE),
+    avg_bigbang = mean(`Big Bang Theory`, na.rm = TRUE)
+  )
+```
+
+ANOVA will help us test if the mean ratings differ by gender for each show.
+
+Interpretation
+
+p \< 0.05 → significant difference between genders for that show.
+
+p \> 0.05 → no significant difference; both genders rated it similarly.

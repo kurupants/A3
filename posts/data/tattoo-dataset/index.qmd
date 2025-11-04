@@ -1,0 +1,185 @@
+---
+title: "Tattoo Dataset"
+author: "Rishi Joseph"
+date: "2025-10-30"
+categories: [analysis]
+image: ""
+---
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(visdat) # Mapping missing data
+library(naniar) # Missing data visualization and munging
+library(janitor) # Clean the data
+library(tinytable) # Printing Tables for our data
+```
+
+Performing exploratory data analysis for tattoo atttraction
+
+```{r}
+tattoo <- readr::read_csv("C:/Users/wick2/OneDrive/Documents/aravind r/A3/1-tattoo_attraction.csv")
+```
+
+```{r}
+dim(tattoo)
+```
+
+```{r}
+base::names(tattoo)
+```
+
+```{r}
+dplyr::glimpse(tattoo)
+```
+
+```{r}
+tattoo_modified <- tattoo %>%
+  janitor::clean_names(case = "snake") # clean names
+
+tattoo_modified
+```
+
+```{r}
+visdat::vis_miss(tattoo)
+visdat::vis_dat(tattoo, sort_type = TRUE, palette = "cb_safe")
+```
+
+```{r}
+tattoo_modified <- tattoo %>%
+  mutate(
+    Gender = as.factor(Gender),
+    Tattoo_Attractive = as.factor(Tattoo_Attractive)
+  ) %>%
+  rename(
+    "Response" = Tattoo_Attractive
+  ) %>%
+  # Arrange qualitative (factor) variables first
+  dplyr::relocate(where(is.factor), .after = Name, Gender)
+
+# Check structure of cleaned dataset
+glimpse(tattoo_modified)
+```
+
+```{r}
+tattoo_modified %>%
+  head(40) %>%
+  tinytable::tt(caption = "Tattoo Attraction Dataset (Clean)") %>%
+  tinytable::theme_html(class = "table table-hover table-striped table-condensed") %>%
+  style_tt(fontsize = 0.8) %>%
+  stats::setNames(c("Name", "Gender", "Tattoo Attractive?"))
+
+```
+
+Graph #1 Bar Chart
+
+```{r}
+library(ggformula)
+library(ggplot2)
+
+tattoo_modified %>%
+  group_by(Gender, Response) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  gf_col(count ~ Response,
+         fill = ~ Gender,
+         position = "dodge") %>%
+  gf_labs(
+    title = "Tattoo Attraction by Gender",
+    x = "Thinks Tattoos Are Attractive?",
+    y = "Number of People",
+    fill = "Gender"
+  ) %>%
+  gf_refine(theme_minimal())
+```
+
+this graph shows that majority of the people think tattoos are attractive from both the genders
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(janitor) # Clean the data
+library(naniar) # Handle missing data
+library(visdat) # Visualise missing data
+library(tinytable) # Printing Static Tables for our data
+library(DT) # Interactive Tables for our data
+library(crosstable) # Multiple variable summaries
+```
+
+```{r}
+library(dplyr)
+library(crosstable)
+
+# Summarize how many people by gender
+tattoo_modified %>%
+  group_by(Gender) %>%
+  summarise(
+    count = n(),
+    percent = (n() / nrow(tattoo_modified)) * 100
+  )
+
+# Summarize attraction by gender
+tattoo_modified %>%
+  group_by(Gender, Response) %>%
+  summarise(
+    count = n(),
+    percent = (n() / nrow(tattoo_modified)) * 100
+  )
+
+# Crosstable version (clean formatted summary)
+crosstable(
+  Response ~ Gender,
+  data = tattoo_modified
+) %>%
+  crosstable::as_flextable()
+```
+
+```{r}
+library(tidyverse)
+library(mosaic)
+library(ggformula)
+library(infer)
+library(broom) # Clean test results in tibble form
+library(resampledata) # Datasets from Chihara and Hesterberg's book # More datasets
+library(visStatistics) # One package to rule them all
+library(ggstatsplot)
+```
+
+Do males and females differ significantly in how many people think tattoos are attractive?- Prop test
+
+```{r}
+# Load necessary libraries
+library(dplyr)
+
+# Assuming your dataset is called `tattoo_data`
+
+# 1️⃣ Clean up and summarize counts
+tattoo_summary <- tattoo_modified %>%
+  filter(!is.na(Response)) %>%       # remove missing data
+  group_by(Gender, Response) %>%
+  summarise(count = n(), .groups = "drop")
+
+tattoo_summary
+
+# 2️⃣ Get total number of "Yes" responses by gender
+yes_counts <- tattoo_summary %>%
+  filter(Response == "Yes") %>%
+  pull(count)
+
+# 3️⃣ Get total respondents by gender
+total_counts <- tattoo_summary %>%
+  group_by(Gender) %>%
+  summarise(total = sum(count)) %>%
+  pull(total)
+
+# 4️⃣ Run proportion test
+prop.test(x = yes_counts, n = total_counts)
+
+```
+
+Interpretation
+
+If p \< 0.05, there is a significant difference between male and female opinions on tattoos being attractive.
+
+If p \> 0.05, there’s no significant difference — meaning both genders view tattoos similarly.

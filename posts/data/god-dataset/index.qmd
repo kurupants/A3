@@ -1,0 +1,160 @@
+---
+title: "God Dataset"
+author: "Rishi Joseph"
+date: "2025-10-30"
+categories: [analysis]
+image: ""
+---
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(visdat) # Mapping missing data
+library(naniar) # Missing data visualization and munging
+library(janitor) # Clean the data
+library(tinytable) # Printing Tables for our data
+```
+
+performing exploratory data analysis of the people who believe in god
+
+```{r}
+god <- readr::read_csv("C:/Users/wick2/OneDrive/Documents/aravind r/A3/5-believe_in_god.csv")
+```
+
+```{r}
+dim(god)
+```
+
+```{r}
+base::names(god)
+```
+
+```{r}
+dplyr::glimpse(god)
+```
+
+```{r}
+god_modified <- god %>%
+  janitor::clean_names(case = "snake") # clean names
+
+god_modified
+```
+
+```{r}
+visdat::vis_miss(god)
+visdat::vis_dat(god, sort_type = TRUE, palette = "cb_safe")
+```
+
+the given dataset has missing data
+
+```{r}
+god_modified <- tidyr::drop_na(god_modified)
+```
+
+```{r}
+library(tinytable)
+
+god_modified %>%
+  head(47) %>%
+  tinytable::tt(caption = "Belief in God Dataset (Clean)") %>%
+  tinytable::theme_html(class = "table table-hover table-striped table-condensed") %>%
+  style_tt(fontsize = 0.8) %>%
+  stats::setNames(c( "Name", "Gender", "Belief in God"))
+```
+
+1.  Bar Graph – Belief in God by Gender- This graph shows how many males and females believe or don’t believe in God.
+
+```{r}
+library(ggplot2)
+library(ggformula)
+
+ggplot2::theme_set(theme_bw())
+
+gf_bar(~ believe_in_god, fill = ~ gender, data = god_modified) %>%
+  gf_labs(
+    title = "Belief in God by Gender",
+    x = "Belief in God",
+    y = "Count",
+    fill = "Gender"
+  ) %>%
+  gf_refine(scale_fill_brewer(palette = "Set1"))
+
+```
+
+2.  Grouped Bar Chart – Gender Breakdown for Each Belief Category
+
+```{r}
+gf_bar(~ gender, fill = ~ believe_in_god, position = "dodge", data = god_modified) %>%
+  gf_labs(
+    title = "Gender-wise Distribution of Belief in God",
+    x = "Gender",
+    y = "Count",
+    fill = "Belief"
+  ) %>%
+  gf_refine(scale_fill_brewer(palette = "Pastel2"))
+```
+
+```{r}
+library(dplyr)
+
+god_modified %>%
+  group_by(gender) %>%
+  summarise(
+    count = n()
+  )
+
+god_modified %>%
+  group_by(gender, believe_in_god) %>%
+  summarise(
+    count = n()
+  ) %>%
+  mutate(percentage = round(100 * count / sum(count), 1))
+
+god_modified %>%
+  count(believe_in_god) %>%
+  mutate(percentage = round(100 * n / sum(n), 1))
+
+library(crosstable)
+
+crosstable(
+  believe_in_god ~ gender,
+  data = god_modified
+) %>%
+  crosstable::as_flextable()
+```
+
+```{r}
+# Load dplyr
+library(dplyr)
+
+# Clean and prepare the God dataset
+god_modified <- god_modified %>%
+  select(gender, believe_in_god) %>%
+  drop_na(gender, believe_in_god) %>%
+  mutate(
+    Gender = as.factor(gender),
+    Believe_in_God = as.factor(believe_in_god)
+  )
+
+# Create a 2x2 table
+table_god <- table(god_modified$gender, god_modified$believe_in_god)
+table_god
+
+# Extract counts for "Yes" responses
+yes_counts <- table_god[, "Yes"]
+total_counts <- rowSums(table_god)
+
+# Perform two-sample proportion test
+prop_test_result <- prop.test(yes_counts, total_counts)
+
+# View results
+prop_test_result
+
+```
+
+Interpretation
+
+p-value \< 0.05: → There’s a statistically significant difference between males and females in believing in God. (In this example, females are more likely to believe in God.)
+
+p-value \> 0.05: → The difference in belief between genders is not significant.

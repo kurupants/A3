@@ -1,0 +1,165 @@
+---
+title: "dad dataset"
+author: "Rishi Joseph"
+date: "2025-10-30"
+categories: [analysis]
+image: ""
+---
+
+```{r}
+library(tidyverse)
+library(mosaic) # Our all-in-one package
+library(skimr) # Looking at data
+library(visdat) # Mapping missing data
+library(naniar) # Missing data visualization and munging
+library(janitor) # Clean the data
+library(tinytable) # Printing Tables for our data
+```
+
+performing exploratory data analysis on the weird dads dataset
+
+```{r}
+weird_dads <- readr::read_csv("C:/Users/wick2/OneDrive/Documents/aravind r/A3/3-weird_dads.csv")
+```
+
+```{r}
+dim(weird_dads)
+```
+
+```{r}
+base::names(weird_dads)
+```
+
+```{r}
+dplyr::glimpse(weird_dads)
+```
+
+```{r}
+dad_modified <- weird_dads %>%
+  janitor::clean_names(case = "snake") # clean names
+
+dad_modified
+```
+
+checking for missing data
+
+```{r}
+visdat::vis_miss(weird_dads)
+visdat::vis_dat(weird_dads, sort_type = TRUE, palette = "cb_safe")
+```
+
+he given dataset has fewer missing data
+
+```{r}
+library(dplyr)
+library(tidyr)
+
+dad_modified <- weird_dads %>%
+  drop_na(is_dad_weird) %>%  # remove missing responses
+  mutate(
+    gender = as.factor(gender),
+    college = as.factor(college),
+    is_dad_weird = as.factor(is_dad_weird)
+  )
+
+glimpse(dad_modified)
+```
+
+Bar Chart — “Is Dad Weird?” by Gender.
+
+```{r}
+library(ggplot2)
+
+ggplot(dad_modified, aes(x = gender, fill = is_dad_weird)) +
+  geom_bar(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Perception of Dad Weirdness by Gender",
+    x = "Gender",
+    y = "Percentage",
+    fill = "Is Dad Weird?"
+  ) +
+  theme_minimal()
+```
+
+Bar Chart — “Is Dad Weird?” by College
+
+```{r}
+ggplot(dad_modified, aes(x = college, fill = is_dad_weird)) +
+  geom_bar(position = "dodge") +
+  labs(
+    title = "Perception of Dad Weirdness by College",
+    x = "College",
+    y = "Count",
+    fill = "Is Dad Weird?"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+library(dplyr)
+library(crosstable)
+
+# 1️⃣ Count how many people per gender think their dad is weird
+dad_modified %>%
+  group_by(gender) %>%
+  summarise(
+    count = n(),
+    weird_yes = sum(is_dad_weird == "Yes"),
+    weird_no = sum(is_dad_weird == "No"),
+    percent_weird = round(100 * weird_yes / count, 1)
+  )
+
+# 2️⃣ Count by both college and weirdness
+dad_modified %>%
+  group_by(college, is_dad_weird) %>%
+  summarise(
+    count = n()
+  )
+
+# 3️⃣ Crosstable: relationship between gender, college, and weirdness
+crosstable(is_dad_weird ~ gender + college,
+  data = dad_modified
+) %>%
+  crosstable::as_flextable()
+```
+
+performing a chi square test on the are dads weird dataset.
+
+```{r}
+# Load necessary library
+library(dplyr)
+
+# Assuming your dataset is called 'dad'
+dad_modified <- dad_modified %>%
+  drop_na(gender, college, is_dad_weird) %>%  # remove missing values
+  mutate(
+    gender = as.factor(gender),
+    college = as.factor(college),
+    is_dad_weird = as.factor(is_dad_weird)
+  )
+
+# 1️⃣ Contingency table between Gender and Dad Weirdness
+gender_table <- table(dad_modified$gender, dad_modified$is_dad_weird)
+gender_table
+
+# Chi-square test: Gender vs Dad Weirdness
+chisq_gender <- chisq.test(gender_table)
+chisq_gender
+
+# 2️⃣ Contingency table between College and Dad Weirdness
+college_table <- table(dad_modified$college, dad_modified$is_dad_weird)
+college_table
+
+# Chi-square test: College vs Dad Weirdness
+chisq_college <- chisq.test(college_table)
+chisq_college
+```
+
+Interpretation:
+
+After running the code, the p-value:
+
+p \< 0.05 → There is a significant relationship (e.g., maybe one gender tends to say “Yes” more than the other).
+
+p \> 0.05 → No significant relationship (responses are independent).
